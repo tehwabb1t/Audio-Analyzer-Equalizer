@@ -1,0 +1,1474 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<style>
+  .help-popup {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 400px;
+    height: 100%;
+    background-color: rgba(30, 30, 30, 0.95);
+    border-left: 2px solid #d32f2f;
+    box-shadow: -2px 0 10px rgba(0, 0, 0, 0.5);
+    z-index: 1000;
+    transform: translateX(100%);
+    transition: transform 0.3s ease;
+    overflow-y: auto;
+    backdrop-filter: blur(5px);
+  }
+  .help-popup.open {
+    transform: translateX(0);
+  }
+  .close-btn {
+    position: absolute;
+    top: 10px;
+    right: 15px;
+    font-size: 24px;
+    color: #fff;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+</style>
+ 
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio Analyzer & Equalizer</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      color: #f0f0f0; 
+      text-align: left;
+      position: relative; /* For proper z-index stacking */
+    }
+    
+    /* Animated background styles */
+    .animated-bg {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: #000;
+      z-index: -1;
+      overflow: hidden;
+    }
+    
+    .bg-element {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.4;
+      animation-duration: 20s;
+      animation-iteration-count: infinite;
+      animation-timing-function: linear;
+    }
+    
+    @keyframes float1 {
+      0% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(10%, 15%) scale(1.1); }
+      50% { transform: translate(20%, 0%) scale(1); }
+      75% { transform: translate(10%, -15%) scale(0.9); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    
+    @keyframes float2 {
+      0% { transform: translate(0, 0) scale(1); }
+      25% { transform: translate(-15%, 10%) scale(0.9); }
+      50% { transform: translate(0%, 20%) scale(1.1); }
+      75% { transform: translate(15%, 10%) scale(1); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    
+    @keyframes float3 {
+      0% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(-10%, -10%) scale(1.1); }
+      66% { transform: translate(10%, 10%) scale(0.9); }
+      100% { transform: translate(0, 0) scale(1); }
+    }
+    
+    .container {
+      max-width: 1800px;
+      margin: 0 auto;
+    }
+    
+    h1, h2 {
+      color: #d32f2f;
+    }
+    
+    .panel {
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+      background-color: rgba(20, 20, 20, 0.8); /* Semi-transparent background */
+      backdrop-filter: blur(5px); /* Slight blur effect for depth */
+    }
+    
+    .visualizer-container {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .visualizer {
+      flex: 1;
+      min-width: 300px;
+      height: 200px;
+      border-radius: 8px;
+    }
+    
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 8px;
+    }
+    
+    .controls {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    
+    button {
+      background-color: #d32f2f;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.2s;
+    }
+    
+    button:hover {
+      background-color: #b71c1c;
+    }
+    
+    button:disabled {
+      background-color: #555;
+      cursor: not-allowed;
+    }
+    
+    .eq-container {
+      display: flex;
+      gap: 5px;
+      align-items: flex-end;
+      height: 250px;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .eq-band {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      flex: 1;
+    }
+    
+    .eq-slider {
+      height: 150px;
+      margin-bottom: 10px;
+      writing-mode: bt-lr; /* Vertical slider */
+      -webkit-appearance: slider-vertical;
+    }
+    
+    .eq-label {
+      font-size: 11px;
+      text-align: center;
+    }
+    
+    .file-drop {
+      border: 2px dashed #d32f2f;
+      border-radius: 8px;
+      padding: 25px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    
+    select, input[type="file"] {
+      padding: 8px;
+      border-radius: 4px;
+      color: #fff;
+      border: 1px solid #555;
+    }
+    
+    .presets {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+    
+    .preset-btn {
+      background-color: #555;
+    }
+    
+    .preset-btn.active {
+      background-color: #d32f2f;
+    }
+    
+    .recommendations {
+      padding: 15px;
+      border-radius: 8px;
+      margin-top: 20px;
+    }
+    
+    .param-display {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    
+    .param-card {
+      padding: 10px;
+      border-radius: 8px;
+      min-width: 150px;
+    }
+    
+    .param-value {
+      font-size: 24px;
+      font-weight: bold;
+      color: #d32f2f;
+    }
+    
+    @media (max-width: 768px) {
+      .visualizer {
+        min-width: 100%;
+      }
+    }
+    
+    /* Navbar styles */
+    .navbar {
+      position: sticky;
+      top: 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: rgba(20, 20, 20, 0.9);
+      padding: 10px 20px;
+      border-bottom: 2px solid #d32f2f;
+      z-index: 100;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+      margin-bottom: 20px;
+    }
+    
+    .logo {
+      color: #d32f2f;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+    
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+    
+    /* Help popup styles */
+    .help-popup {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.8);
+      z-index: 1000;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(5px);
+    }
+    
+    .help-content {
+      background-color: rgba(30, 30, 30, 0.95);
+      border-radius: 8px;
+      max-width: 800px;
+      max-height: 80vh;
+      width: 90%;
+      padding: 20px;
+      overflow-y: auto;
+      position: relative;
+      border: 1px solid #d32f2f;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+    }
+    
+    .help-content h2 {
+      color: #d32f2f;
+      margin-top: 0;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #444;
+    }
+    
+    .help-section {
+      margin-bottom: 20px;
+    }
+    
+    .help-section h3 {
+      color: #d32f2f;
+      margin-bottom: 10px;
+    }
+    
+    .help-section ul {
+      padding-left: 20px;
+      margin-top: 5px;
+      text-align: left;
+    }
+    
+    .help-section li {
+      margin-bottom: 5px;
+    }
+    
+    .close-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: none;
+      border: none;
+      color: #d32f2f;
+      font-size: 24px;
+      cursor: pointer;
+      padding: 0;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      border-radius: 50%;
+    }
+    
+    .close-btn:hover {
+      background-color: rgba(211, 47, 47, 0.2);
+    }
+  </style>
+</head>
+
+<body>
+<!-- Animated background -->
+<div class="animated-bg">
+<div class="bg-element" style="width: 40%; height: 40%; background-color: #400000; left: 10%; top: 20%; animation-name: float1;"></div>
+<div class="bg-element" style="width: 30%; height: 30%; background-color: #300000; right: 20%; top: 10%; animation-name: float2;"></div>
+<div class="bg-element" style="width: 35%; height: 35%; background-color: #200000; left: 30%; bottom: 15%; animation-name: float3;"></div>
+</div>
+
+<!-- Help Popup -->
+  <div id="helpPopup" class="help-popup" hidden>
+  <div class="help-content">
+  <h2>Audio Analyzer & Equalizer Help</h2>
+  <button id="closeHelpBtn" class="close-btn">&times;</button>
+
+  <div class="help-section">
+  <h3>Overview</h3>
+  <p>This application allows you to analyze audio and adjust equalization for optimal sound quality. You can upload your own audio files, use your microphone, or try demo audio samples.</p>
+  </div>
+
+  <div class="help-section">
+  <h3>Audio Source</h3>
+  <ul>
+  <li><strong>Upload Audio:</strong> Drag and drop an audio file or click to select a file from your device.</li>
+  <li><strong>Use Microphone:</strong> Capture audio directly from your microphone.</li>
+  <li><strong>Demo Audio:</strong> Try different pre-loaded audio samples to test the application.</li>
+  <li><strong>Stop:</strong> Stop the current audio playback or recording.</li>
+  </ul>
+  </div>
+
+  <div class="help-section">
+  <h3>Audio Parameters</h3>
+  <ul>
+  <li><strong>Dynamic Range:</strong> Shows the difference between the loudest and quietest parts of the audio.</li>
+  <li><strong>Loudness:</strong> Displays the perceived loudness of the audio in LUFS (Loudness Units Full Scale).</li>
+  <li><strong>Bass/Treble Ratio:</strong> Indicates the balance between low and high frequencies.</li>
+  <li><strong>Clarity Score:</strong> A metric for how clear and intelligible the audio is.</li>
+  <li><strong>Analyze & Recommend:</strong> Analyzes the audio and suggests equalizer settings to improve sound quality.</li>
+  </ul>
+  </div>
+
+  <div class="help-section">
+  <h3>Visualizers</h3>
+  <ul>
+  <li><strong>Frequency Spectrum:</strong> Shows the amplitude of each frequency component in the audio.</li>
+  <li><strong>Waveform:</strong> Displays the audio wave form in the time domain.</li>
+  <li><strong>Spectrogram:</strong> Shows how the frequency content of the audio changes over time.</li>
+  <li><strong>Frequency Response:</strong> Displays the effect of your equalizer settings on different frequencies.</li>
+  </ul>
+  </div>
+
+  <div class="help-section">
+  <h3>Equalizer</h3>
+  <ul>
+  <li><strong>Presets:</strong> Apply predefined equalizer settings for different types of audio.</li>
+  <li><strong>Frequency Bands:</strong> Adjust individual frequency bands to customize the sound.</li>
+  <li><strong>Reset EQ:</strong> Reset all equalizer bands to 0 (flat response).</li>
+  <li><strong>Save as Preset:</strong> Save your custom equalizer settings for future use.</li>
+  </ul>
+  </div>
+
+  <div class="help-section">
+  <h3>Tips for Best Results</h3>
+  <ul>
+  <li>For speech audio, try boosting the mid-range frequencies (500Hz-4kHz) slightly.</li>
+  <li>For music, adjust based on genre - bass boost for electronic music, mid boost for vocals, etc.</li>
+  <li>Use the Analyze & Recommend feature if you're unsure what adjustments to make.</li>
+  <li>Watch the visualizers to see how your adjustments affect the audio in real-time.</li>
+  <li>Save presets for different types of audio you commonly work with.</li>
+  </ul>
+  </div>
+  </div>
+</div>
+
+<div class="container">
+<!-- Navbar -->
+  <div class="navbar">
+  <div class="logo">Audio Analyzer & Equalizer</div>
+  <div class="nav-buttons">
+  <button id="helpBtn">Help</button>
+  </div>
+  </div>
+
+<h1>Audio Analyzer & Equalizer</h1>
+<p>Analyze audio and determine optimal equalizer settings for the best sound quality</p>
+
+<!-- Audio source and parameters side by side -->
+  <div style="display: flex; gap: 20px; flex-wrap: wrap;">
+  <!-- Audio Source panel - half size -->
+  <div class="panel" style="flex: 1; min-width: 300px; max-width: 50%;">
+  <h2>Audio Source</h2>
+  <div class="file-drop" id="dropZone">
+  <p>Drop audio file here or</p>
+  <input type="file" id="audioFileInput" accept="audio/*">
+  </div>
+
+  <div class="controls">
+  <button id="micBtn">Use Microphone</button>
+  <button id="demoBtn">Play Demo Audio</button>
+  <select id="demoSelector">
+  <option value="music">Demo Music</option>
+  <option value="speech">Demo Speech</option>
+  <option value="ambient">Demo Ambient</option>
+  </select>
+  <button id="stopBtn" disabled>Stop</button>
+  </div>
+  </div>
+
+<!-- Audio Parameters panel -->
+  <div class="panel" style="flex: 1; min-width: 300px;">
+  <h2>Audio Parameters</h2>
+  <div class="param-display">
+  <div class="param-card">
+  <div>Dynamic Range</div>
+  <div class="param-value" id="dynamicRangeValue">0 dB</div>
+  </div>
+  <div class="param-card">
+  <div>Loudness</div>
+  <div class="param-value" id="loudnessValue">-∞ LUFS</div>
+  </div>
+  <div class="param-card">
+  <div>Bass/Treble Ratio</div>
+  <div class="param-value" id="bassRatioValue">1.0</div>
+  </div>
+  <div class="param-card">
+  <div>Clarity Score</div>
+  <div class="param-value" id="clarityValue">0</div>
+  </div>
+  </div>
+  <div>
+  <button id="analyzeBtn">Analyze & Recommend</button>
+  </div>
+  <div class="recommendations" id="recommendationsPanel" hidden>
+  <h2>Recommendations</h2>
+  <p id="recommendationText">Based on analysis, we recommend the following adjustments:</p>
+  <button id="applyRecommendedBtn">Apply Recommended Settings</button>
+  </div>
+  </div>
+  </div>
+
+  <div class="panel">
+  <h2>Audio Visualizers</h2>
+  <div class="visualizer-container">
+  <div class="visualizer">
+  <h3>Frequency Spectrum</h3>
+  <canvas id="frequencyCanvas"></canvas>
+  </div>
+  <div class="visualizer">
+  <h3>Waveform</h3>
+  <canvas id="waveformCanvas"></canvas>
+  </div>
+  </div>
+  <div class="visualizer-container">
+  <div class="visualizer">
+  <h3>Spectrogram</h3>
+  <canvas id="spectrogramCanvas"></canvas>
+  </div>
+  <div class="visualizer">
+  <h3>Frequency Response</h3>
+  <canvas id="responseCanvas"></canvas>
+  </div>
+  </div>
+  </div>
+
+  <div class="panel">
+  <h2>Equalizer</h2>
+  <div class="presets">
+  <button class="preset-btn" data-preset="flat">Flat</button>
+  <button class="preset-btn" data-preset="bass">Bass Boost</button>
+  <button class="preset-btn" data-preset="treble">Treble Boost</button>
+  <button class="preset-btn" data-preset="vocal">Vocal Boost</button>
+  <button class="preset-btn" data-preset="acoustic">Acoustic</button>
+  <button class="preset-btn" data-preset="electronic">Electronic</button>
+
+  </div>
+
+  <div class="eq-container" id="equalizerContainer">
+  <!-- EQ bands will be inserted here via JavaScript -->
+  </div>
+
+  <div class="controls">
+  <button id="resetEqBtn">Reset EQ</button>
+  <button id="savePresetBtn">Save as Preset</button>
+  <input type="text" id="presetNameInput" placeholder="Preset name">
+  </div>
+  </div>
+  </div>
+
+<script>
+  // Audio Context and related variables
+  let audioContext;
+  let audioSource;
+  let analyser;
+  let gainNode;
+  let eqNodes = []; // Array to hold all the EQ band filter nodes
+  let isPlaying = false;
+  let audioBuffer = null;
+  let micStream = null;
+  let sourceType = null; // 'file', 'mic', or 'demo'
+
+  // Visualization variables
+  let animationId;
+  let spectrogramOffset = 0;
+
+  // Frequency bands for the equalizer (in Hz)
+  const eqBands = [
+  { freq: 32, label: "32Hz" },
+  { freq: 64, label: "64Hz" },
+  { freq: 125, label: "125Hz" },
+  { freq: 250, label: "250Hz" },
+  { freq: 500, label: "500Hz" },
+  { freq: 1000, label: "1kHz" },
+  { freq: 2000, label: "2kHz" },
+  { freq: 4000, label: "4kHz" },
+  { freq: 8000, label: "8kHz" },
+  { freq: 16000, label: "16kHz" }
+  ];
+
+  // EQ presets
+  const presets = {
+  flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  bass: [9, 6, 3, 1, 0, 0, 0, 0, 0, 0],
+  treble: [0, 0, 0, 0, 0, 1, 3, 6, 8, 9],
+  vocal: [-3, -2, 0, 2, 4, 3, 2, 1, 0, -2],
+  acoustic: [2, 1, 0, 1, 2, 2, 3, 3, 3, 1],
+  electronic: [4, 5, 3, 0, -2, 0, 2, 3, 4, 3]
+  };
+
+  // DOM Elements
+  const frequencyCanvas = document.getElementById('frequencyCanvas');
+  const waveformCanvas = document.getElementById('waveformCanvas');
+  const spectrogramCanvas = document.getElementById('spectrogramCanvas');
+  const responseCanvas = document.getElementById('responseCanvas');
+  const dropZone = document.getElementById('dropZone');
+  const audioFileInput = document.getElementById('audioFileInput');
+  const micBtn = document.getElementById('micBtn');
+  const demoBtn = document.getElementById('demoBtn');
+  const demoSelector = document.getElementById('demoSelector');
+  const stopBtn = document.getElementById('stopBtn');
+  const analyzeBtn = document.getElementById('analyzeBtn');
+  const resetEqBtn = document.getElementById('resetEqBtn');
+  const savePresetBtn = document.getElementById('savePresetBtn');
+  const presetNameInput = document.getElementById('presetNameInput');
+  const recommendationsPanel = document.getElementById('recommendationsPanel');
+  const recommendationText = document.getElementById('recommendationText');
+  const applyRecommendedBtn = document.getElementById('applyRecommendedBtn');
+  const equalizerContainer = document.getElementById('equalizerContainer');
+
+  // Parameter display elements
+  const dynamicRangeValue = document.getElementById('dynamicRangeValue');
+  const loudnessValue = document.getElementById('loudnessValue');
+  const bassRatioValue = document.getElementById('bassRatioValue');
+  const clarityValue = document.getElementById('clarityValue');
+
+  // Demo audio URLs
+  const demoAudios = {
+  music: 'https://cdn.freesound.org/previews/381/381366_1676145-lq.mp3',
+  speech: 'https://cdn.freesound.org/previews/531/531958_10912771-lq.mp3',
+  ambient: 'https://cdn.freesound.org/previews/419/419294_8297438-lq.mp3'
+  };
+
+  // Setup canvases
+  const canvases = [frequencyCanvas, waveformCanvas, spectrogramCanvas, responseCanvas];
+  canvases.forEach(canvas => {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  });
+
+  // Initialize the equalizer bands
+  function initializeEqualizer() {
+  equalizerContainer.innerHTML = '';
+  eqBands.forEach((band, index) => {
+  const bandDiv = document.createElement('div');
+  bandDiv.className = 'eq-band';
+
+  const slider = document.createElement('input');
+  slider.type = 'range';
+  slider.min = '-12';
+  slider.max = '12';
+  slider.value = '0';
+  slider.step = '1';
+  slider.className = 'eq-slider';
+  slider.id = `eq-${band.freq}`;
+  slider.dataset.index = index;
+
+  slider.addEventListener('input', () => {
+  updateEqualizer();
+  updateFrequencyResponse();
+  });
+
+  const valueDiv = document.createElement('div');
+  valueDiv.className = 'eq-value';
+  valueDiv.textContent = `${slider.value} dB`;
+
+  const labelDiv = document.createElement('div');
+  labelDiv.className = 'eq-label';
+  labelDiv.textContent = band.label;
+
+  bandDiv.appendChild(slider);
+  bandDiv.appendChild(valueDiv);
+  bandDiv.appendChild(labelDiv);
+
+  equalizerContainer.appendChild(bandDiv);
+
+  // Update the value display when slider changes
+  slider.addEventListener('input', () => {
+  valueDiv.textContent = `${slider.value} dB`;
+  });
+  });
+  }
+
+  // Apply a preset to the equalizer
+  function applyPreset(presetName) {
+  if (!presets[presetName]) return;
+
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.classList.remove('active');
+  if (btn.dataset.preset === presetName) {
+  btn.classList.add('active');
+  }
+  });
+
+  const sliders = document.querySelectorAll('.eq-slider');
+  presets[presetName].forEach((value, index) => {
+  if (sliders[index]) {
+  sliders[index].value = value;
+  // Update the displayed value
+  sliders[index].parentNode.querySelector('.eq-value').textContent = `${value} dB`;
+  }
+  });
+
+  updateEqualizer();
+  updateFrequencyResponse();
+  }
+
+  // Initialize audio context and setup
+  function initializeAudio() {
+  // Create audio context
+  audioContext = new (window.AudioContext || window.webkitAudioContext)();
+
+  // Create analyzer node
+  analyser = audioContext.createAnalyser();
+  analyser.fftSize = 2048;
+  analyser.smoothingTimeConstant = 0.85;
+
+  // Create gain node
+  gainNode = audioContext.createGain();
+  gainNode.gain.value = 1.0;
+
+  // Connect the audio graph: source -> eq bands -> gain -> analyser -> destination
+  gainNode.connect(analyser);
+  analyser.connect(audioContext.destination);
+
+  // Create EQ filter nodes
+  createEqFilterNodes();
+  }
+
+  // Create the filter nodes for each EQ band
+  function createEqFilterNodes() {
+  eqNodes = [];
+
+  eqBands.forEach((band, index) => {
+  const filter = audioContext.createBiquadFilter();
+
+  // Set filter type based on position in frequency spectrum
+  if (index === 0) {
+  filter.type = 'lowshelf'; // First band is low shelf
+  } else if (index === eqBands.length - 1) {
+  filter.type = 'highshelf'; // Last band is high shelf
+  } else {
+  filter.type = 'peaking'; // Middle bands are peaking filters
+  }
+
+  filter.frequency.value = band.freq;
+  filter.gain.value = 0;
+  filter.Q.value = 1;
+
+  eqNodes.push(filter);
+
+  // Connect the filters in series if there are previous filters
+  if (index > 0) {
+  eqNodes[index - 1].connect(filter);
+  }
+
+  // Connect the last filter to the gain node
+  if (index === eqBands.length - 1) {
+  filter.connect(gainNode);
+  }
+  });
+  }
+
+  // Update the EQ filter settings from the sliders
+  function updateEqualizer() {
+  const sliders = document.querySelectorAll('.eq-slider');
+  sliders.forEach((slider, index) => {
+  if (eqNodes[index]) {
+  eqNodes[index].gain.value = parseFloat(slider.value);
+  }
+  });
+  }
+
+  // Load and play an audio file
+  async function loadAudioFile(file) {
+  stopAudio();
+  sourceType = 'file';
+
+  try {
+  const arrayBuffer = await file.arrayBuffer();
+  audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+  playAudioBuffer(audioBuffer);
+  } catch (err) {
+  console.error('Error loading audio file:', err);
+  alert('Error loading audio file. Please try another file.');
+  }
+  }
+
+  // Play an audio buffer
+  function playAudioBuffer(buffer) {
+  if (isPlaying) stopAudio();
+
+  // Create a new audio source
+  audioSource = audioContext.createBufferSource();
+  audioSource.buffer = buffer;
+
+  // Connect to the first EQ node
+  if (eqNodes.length > 0) {
+  audioSource.connect(eqNodes[0]);
+  } else {
+  audioSource.connect(gainNode);
+  }
+
+  audioSource.start(0);
+  isPlaying = true;
+  stopBtn.disabled = false;
+
+  // Start visualizers
+  startVisualizers();
+  }
+
+  // Open microphone input
+  async function openMicrophone() {
+  stopAudio();
+  sourceType = 'mic';
+
+  try {
+  micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  audioSource = audioContext.createMediaStreamSource(micStream);
+
+  // Connect to the first EQ node
+  if (eqNodes.length > 0) {
+  audioSource.connect(eqNodes[0]);
+  } else {
+  audioSource.connect(gainNode);
+  }
+
+  isPlaying = true;
+  stopBtn.disabled = false;
+
+  // Start visualizers
+  startVisualizers();
+  } catch (err) {
+  console.error('Error accessing microphone:', err);
+  alert('Error accessing microphone. Please check your permissions.');
+  }
+  }
+
+  // Load and play a demo audio track
+  async function playDemoAudio() {
+  stopAudio();
+  sourceType = 'demo';
+
+  const demoType = demoSelector.value;
+  const demoUrl = demoAudios[demoType];
+
+  try {
+  const response = await fetch(demoUrl);
+  const arrayBuffer = await response.arrayBuffer();
+  audioBuffer = await audioContext.decodeAudioData(arrayBuffer);
+  playAudioBuffer(audioBuffer);
+  } catch (err) {
+  console.error('Error loading demo audio:', err);
+  alert('Error loading demo audio. Please try again later.');
+  }
+  }
+
+  // Stop audio playback
+  function stopAudio() {
+  if (!isPlaying) return;
+
+  // Stop audio source
+  if (audioSource) {
+  if (audioSource.stop) {
+  audioSource.stop();
+  }
+  audioSource.disconnect();
+  }
+
+  // Stop microphone stream if active
+  if (micStream) {
+  micStream.getTracks().forEach(track => track.stop());
+  micStream = null;
+  }
+
+  // Cancel animation frame
+  if (animationId) {
+  cancelAnimationFrame(animationId);
+  }
+
+  isPlaying = false;
+  stopBtn.disabled = true;
+  }
+
+  // Start the audio visualizers
+  function startVisualizers() {
+  if (animationId) {
+  cancelAnimationFrame(animationId);
+  }
+
+  // Visualizer loop
+  function visualize() {
+  // Get analyzer data
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  const waveformData = new Uint8Array(bufferLength);
+
+  analyser.getByteFrequencyData(dataArray);
+  analyser.getByteTimeDomainData(waveformData);
+
+  // Draw frequency spectrum
+  drawFrequencySpectrum(dataArray);
+
+  // Draw waveform
+  drawWaveform(waveformData);
+
+  // Draw spectrogram
+  drawSpectrogram(dataArray);
+
+  // Update audio parameters display
+  updateAudioParameters(dataArray, waveformData);
+
+  // Continue loop
+  animationId = requestAnimationFrame(visualize);
+  }
+
+  visualize();
+
+  // Also update the frequency response
+  updateFrequencyResponse();
+  }
+
+  // Draw the frequency spectrum on the canvas
+  function drawFrequencySpectrum(dataArray) {
+  const canvas = frequencyCanvas;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width / window.devicePixelRatio;
+  const height = canvas.height / window.devicePixelRatio;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Draw grid lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.lineWidth = 1;
+
+  // Horizontal grid lines
+  for (let i = 0; i < 5; i++) {
+  const y = height / 5 * i;
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(width, y);
+  ctx.stroke();
+  }
+
+  // Vertical grid lines for octaves
+  const octaves = ['32', '64', '125', '250', '500', '1k', '2k', '4k', '8k', '16k'];
+  for (let i = 0; i < octaves.length; i++) {
+  const x = width / octaves.length * i;
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, height);
+  ctx.stroke();
+
+  // Draw frequency labels
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.font = '10px Arial';
+  ctx.fillText(octaves[i], x + 2, height - 5);
+  }
+
+  // Draw the spectrum
+  const barWidth = width / dataArray.length;
+  let x = 0;
+
+  // Create gradient for bars
+  const gradient = ctx.createLinearGradient(0, height, 0, 0);
+  gradient.addColorStop(0, '#820000');
+  gradient.addColorStop(0.7, '#d32f2f');
+  gradient.addColorStop(1, '#ff5252');
+
+  ctx.fillStyle = gradient;
+
+  // Draw each bar
+  for (let i = 0; i < dataArray.length; i++) {
+  // Use logarithmic scale for better visualization
+  const barHeight = (dataArray[i] / 255) * height;
+
+  ctx.fillRect(x, height - barHeight, barWidth, barHeight);
+  x += barWidth;
+  }
+  }
+
+  // Draw the waveform on the canvas
+  function drawWaveform(dataArray) {
+  const canvas = waveformCanvas;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width / window.devicePixelRatio;
+  const height = canvas.height / window.devicePixelRatio;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Draw center line
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(0, height / 2);
+  ctx.lineTo(width, height / 2);
+  ctx.stroke();
+
+  // Draw waveform
+  ctx.beginPath();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#d32f2f';
+
+  const sliceWidth = width / dataArray.length;
+  let x = 0;
+
+  for (let i = 0; i < dataArray.length; i++) {
+  const v = dataArray[i] / 128.0;
+  const y = v * height / 2;
+
+  if (i === 0) {
+  ctx.moveTo(x, y);
+  } else {
+  ctx.lineTo(x, y);
+  }
+
+  x += sliceWidth;
+  }
+
+  ctx.stroke();
+  }
+
+  // Draw the spectrogram
+  function drawSpectrogram(dataArray) {
+  const canvas = spectrogramCanvas;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width / window.devicePixelRatio;
+  const height = canvas.height / window.devicePixelRatio;
+
+  // Move existing image to the left
+  ctx.drawImage(canvas, 1, 0, width - 1, height, 0, 0, width - 1, height);
+
+  // Draw the new column of data on the right edge
+  for (let i = 0; i < dataArray.length; i++) {
+  // Calculate the y position (invert to start from bottom)
+  const y = Math.floor(i / dataArray.length * height);
+
+  // Get intensity and convert to color
+  const intensity = dataArray[i];
+  const hue = 0; // Red (0) instead of 120 (green)
+  const saturation = 100;
+  const lightness = intensity / 255 * 50; // Adjust lightness based on intensity
+
+  ctx.fillStyle = `hsl(${hue}, ${saturation}%, ${lightness}%)`;
+  ctx.fillRect(width - 1, height - y, 1, 1);
+  }
+
+  // Draw time scale (horizontal lines)
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i < 5; i++) {
+  const y = height / 5 * i;
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(width, y);
+  ctx.stroke();
+  }
+
+  // Increment offset for scrolling effect
+  spectrogramOffset++;
+  }
+
+  // Draw the frequency response curve
+  function updateFrequencyResponse() {
+  if (!audioContext) return;
+
+  const canvas = responseCanvas;
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width / window.devicePixelRatio;
+  const height = canvas.height / window.devicePixelRatio;
+
+  ctx.clearRect(0, 0, width, height);
+
+  // Draw grid lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+  ctx.lineWidth = 1;
+
+  // Horizontal grid lines at 0, +/- 3, +/- 6, +/- 9, +/- 12 dB
+  const dbLines = [-12, -9, -6, -3, 0, 3, 6, 9, 12];
+  dbLines.forEach(db => {
+  const y = height / 2 - (db / 12) * (height / 2);
+  ctx.beginPath();
+  ctx.moveTo(0, y);
+  ctx.lineTo(width, y);
+  ctx.stroke();
+
+  // Label the dB value
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.font = '10px Arial';
+  ctx.fillText(`${db} dB`, 5, y - 3);
+  });
+
+  // Draw frequency axis
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.beginPath();
+  ctx.moveTo(0, height / 2);
+  ctx.lineTo(width, height / 2);
+  ctx.stroke();
+
+  // Get current EQ values
+  const eqValues = Array.from(document.querySelectorAll('.eq-slider')).map(slider => parseFloat(slider.value));
+
+  // Draw EQ curve
+  ctx.beginPath();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#d32f2f';
+
+  // Calculate logarithmic x positions
+  const logFreqScale = (freq) => {
+  const minFreq = Math.log10(20);
+  const maxFreq = Math.log10(20000);
+  const logFreq = Math.log10(freq);
+  return (logFreq - minFreq) / (maxFreq - minFreq) * width;
+  };
+
+  // Draw a smooth curve through the EQ points
+  const points = eqBands.map((band, i) => ({
+  x: logFreqScale(band.freq),
+  y: height / 2 - (eqValues[i] / 12) * (height / 2)
+  }));
+
+  // Add points at the start and end to ensure full width coverage
+  points.unshift({ x: 0, y: points[0].y });
+  points.push({ x: width, y: points[points.length - 1].y });
+
+  // Draw the smooth curve
+  ctx.moveTo(points[0].x, points[0].y);
+
+  for (let i = 1; i < points.length; i++) {
+  const xc = (points[i - 1].x + points[i].x) / 2;
+  const yc = (points[i - 1].y + points[i].y) / 2;
+  ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, xc, yc);
+  }
+
+  ctx.stroke();
+
+  // Draw EQ band points
+  points.slice(1, -1).forEach(point => {
+  ctx.beginPath();
+  ctx.arc(point.x, point.y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  });
+  }
+
+  // Update audio parameters display
+  function updateAudioParameters(frequencyData, waveformData) {
+  // Calculate dynamic range
+  let min = 255;
+  let max = 0;
+
+  for (let i = 0; i < waveformData.length; i++) {
+  if (waveformData[i] < min) min = waveformData[i];
+  if (waveformData[i] > max) max = waveformData[i];
+  }
+
+  const range = max - min;
+  const dynamicRangeDb = Math.round((range / 255) * 96); // Scale to dB (rough approximation)
+  dynamicRangeValue.textContent = `${dynamicRangeDb} dB`;
+
+  // Calculate approximate loudness (very rough LUFS approximation)
+  let sum = 0;
+  for (let i = 0; i < frequencyData.length; i++) {
+  sum += frequencyData[i];
+  }
+
+  const avgLevel = sum / frequencyData.length;
+  const lufs = Math.round((avgLevel / 255) * -50); // Scale to LUFS range (very rough)
+  loudnessValue.textContent = `${lufs} LUFS`;
+
+  // Calculate bass/treble ratio
+  const bassRegion = frequencyData.slice(0, Math.floor(frequencyData.length * 0.2)); // First 20% (low frequencies)
+  const trebleRegion = frequencyData.slice(Math.floor(frequencyData.length * 0.8)); // Last 20% (high frequencies)
+
+  const bassAvg = bassRegion.reduce((sum, val) => sum + val, 0) / bassRegion.length;
+  const trebleAvg = trebleRegion.reduce((sum, val) => sum + val, 0) / trebleRegion.length;
+
+  const ratio = bassAvg > 0 ? (bassAvg / (trebleAvg || 1)).toFixed(2) : "0.00";
+  bassRatioValue.textContent = ratio;
+
+  // Calculate clarity score (simplified approximation)
+  // Looking at the mid-range frequencies (speech range) vs everything else
+  const midStart = Math.floor(frequencyData.length * 0.3);
+  const midEnd = Math.floor(frequencyData.length * 0.7);
+  const midRegion = frequencyData.slice(midStart, midEnd);
+  const midAvg = midRegion.reduce((sum, val) => sum + val, 0) / midRegion.length;
+
+  const otherRegion = [...frequencyData.slice(0, midStart), ...frequencyData.slice(midEnd)];
+  const otherAvg = otherRegion.reduce((sum, val) => sum + val, 0) / otherRegion.length;
+
+  // Score from 0-100
+  const clarity = Math.min(100, Math.round((midAvg / (otherAvg + 1)) * 50));
+  clarityValue.textContent = clarity;
+  }
+
+  // Analyze the audio and provide EQ recommendations
+  function analyzeAudio() {
+  if (!isPlaying) {
+  alert('Please play audio first to analyze it.');
+  return;
+  }
+
+  // Get current audio data
+  const bufferLength = analyser.frequencyBinCount;
+  const dataArray = new Uint8Array(bufferLength);
+  analyser.getByteFrequencyData(dataArray);
+
+  // Simple analysis based on frequency content
+  const frequencyRegions = [
+  { name: 'sub-bass', range: [20, 60] },
+  { name: 'bass', range: [60, 250] },
+  { name: 'low-mids', range: [250, 500] },
+  { name: 'mids', range: [500, 2000] },
+  { name: 'high-mids', range: [2000, 4000] },
+  { name: 'presence', range: [4000, 8000] },
+  { name: 'brilliance', range: [8000, 20000] }
+  ];
+
+  // Calculate average energy in each region
+  const regionEnergy = {};
+
+  frequencyRegions.forEach(region => {
+  let sum = 0;
+  let count = 0;
+
+  // Map frequency to bin index (approximation)
+  const binSize = audioContext.sampleRate / (analyser.fftSize * 2);
+  const startBin = Math.floor(region.range[0] / binSize);
+  const endBin = Math.min(Math.floor(region.range[1] / binSize), dataArray.length - 1);
+
+  for (let i = startBin; i <= endBin; i++) {
+  sum += dataArray[i];
+  count++;
+  }
+
+  regionEnergy[region.name] = count > 0 ? sum / count : 0;
+  });
+
+  // Normalize the values
+  const maxEnergy = Math.max(...Object.values(regionEnergy));
+
+  for (const region in regionEnergy) {
+  regionEnergy[region] = regionEnergy[region] / maxEnergy;
+  }
+
+  // Generate recommendations based on region energy
+  const recommendations = [];
+  const suggestedEq = [...presets.flat]; // Start with flat EQ
+
+  // Check for bass issues
+  if (regionEnergy['sub-bass'] < 0.3 && regionEnergy['bass'] < 0.4) {
+  recommendations.push('Low bass levels detected. Consider boosting the low frequencies.');
+  suggestedEq[0] += 4;
+  suggestedEq[1] += 3;
+  } else if (regionEnergy['sub-bass'] > 0.8 && regionEnergy['bass'] > 0.8) {
+  recommendations.push('Heavy bass detected. Consider reducing low frequencies for more clarity.');
+  suggestedEq[0] -= 3;
+  suggestedEq[1] -= 2;
+  }
+
+  // Check for mid-range issues
+  if (regionEnergy['mids'] < 0.4) {
+  recommendations.push('Low mid-range presence. Consider boosting the mid frequencies for more presence.');
+  suggestedEq[4] += 2;
+  suggestedEq[5] += 3;
+  } else if (regionEnergy['mids'] > 0.9 && regionEnergy['high-mids'] > 0.9) {
+  recommendations.push('Strong mid-range detected. Consider a slight mid-range reduction to avoid harshness.');
+  suggestedEq[4] -= 2;
+  suggestedEq[5] -= 1;
+  }
+
+  // Check for high-frequency issues
+  if (regionEnergy['presence'] < 0.3 && regionEnergy['brilliance'] < 0.3) {
+  recommendations.push('Low high-frequency content. Consider boosting treble for more clarity and detail.');
+  suggestedEq[7] += 3;
+  suggestedEq[8] += 4;
+  } else if (regionEnergy['presence'] > 0.8 && regionEnergy['brilliance'] > 0.7) {
+  recommendations.push('High treble levels detected. Consider reducing high frequencies to avoid sibilance.');
+  suggestedEq[7] -= 2;
+  suggestedEq[8] -= 3;
+  }
+
+  // Add general recommendations based on audio type if we can determine it
+  if (sourceType === 'mic') {
+  recommendations.push('For microphone: Apply a high-pass filter around 100Hz to reduce rumble and handling noise.');
+  suggestedEq[0] -= 6;
+  }
+
+  // Show the recommendations
+  recommendationsPanel.hidden = false;
+  recommendationText.innerHTML = 'Based on analysis, we recommend the following adjustments:<br><br>' + 
+                  recommendations.map(rec => `• ${rec}`).join('<br>');
+
+  // Store the suggested EQ for applying later
+  applyRecommendedBtn.onclick = () => {
+  const sliders = document.querySelectorAll('.eq-slider');
+  suggestedEq.forEach((value, index) => {
+  if (sliders[index]) {
+  sliders[index].value = value;
+  // Update the displayed value
+  sliders[index].parentNode.querySelector('.eq-value').textContent = `${value} dB`;
+  }
+  });
+
+  updateEqualizer();
+  updateFrequencyResponse();
+  };
+  }
+
+  // Event listeners
+  window.addEventListener('load', () => {
+  initializeEqualizer();
+  initializeAudio();
+
+  // Apply flat preset by default
+  applyPreset('flat');
+  });
+
+  // Audio file input
+  audioFileInput.addEventListener('change', (e) => {
+  if (e.target.files[0]) {
+  loadAudioFile(e.target.files[0]);
+  }
+  });
+
+  // Drag and drop for audio files
+  dropZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = '#d32f2f';
+  dropZone.style.backgroundColor = 'rgba(211, 47, 47, 0.2)';
+  });
+
+  dropZone.addEventListener('dragleave', () => {
+  dropZone.style.borderColor = '#d32f2f';
+  dropZone.style.backgroundColor = 'rgba(211, 47, 47, 0.1)';
+  });
+
+  dropZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropZone.style.borderColor = '#d32f2f';
+  dropZone.style.backgroundColor = 'rgba(211, 47, 47, 0.1)';
+
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('audio/')) {
+  loadAudioFile(file);
+  } else {
+  alert('Please drop a valid audio file.');
+  }
+  });
+
+  // Button event listeners
+  micBtn.addEventListener('click', openMicrophone);
+  demoBtn.addEventListener('click', playDemoAudio);
+  stopBtn.addEventListener('click', stopAudio);
+  analyzeBtn.addEventListener('click', analyzeAudio);
+  resetEqBtn.addEventListener('click', () => applyPreset('flat'));
+
+  // Preset buttons
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+  applyPreset(btn.dataset.preset);
+  });
+  });
+
+  // Save custom preset
+  savePresetBtn.addEventListener('click', () => {
+  const name = presetNameInput.value.trim();
+  if (!name) {
+  alert('Please enter a preset name.');
+  return;
+  }
+
+  const values = Array.from(document.querySelectorAll('.eq-slider')).map(slider => parseInt(slider.value));
+
+  // Save to localStorage
+  try {
+  const customPresets = JSON.parse(localStorage.customPresets || '{}');
+  customPresets[name] = values;
+  localStorage.customPresets = JSON.stringify(customPresets);
+
+  // Add to presets object
+  presets[name] = values;
+
+  // Create a button for the new preset
+  const presetBtn = document.createElement('button');
+  presetBtn.className = 'preset-btn';
+  presetBtn.dataset.preset = name;
+  presetBtn.textContent = name;
+  presetBtn.addEventListener('click', () => {
+  applyPreset(name);
+  });
+
+  document.querySelector('.presets').appendChild(presetBtn);
+
+  alert(`Preset "${name}" saved successfully.`);
+  presetNameInput.value = '';
+  } catch (err) {
+  console.error('Error saving preset:', err);
+  alert('Error saving preset. Please try again.');
+  }
+  });
+
+  // Load custom presets from localStorage
+  window.addEventListener('load', () => {
+  try {
+  const customPresets = JSON.parse(localStorage.customPresets || '{}');
+
+  for (const name in customPresets) {
+  // Add to presets object
+  presets[name] = customPresets[name];
+
+  // Create a button for the preset
+  const presetBtn = document.createElement('button');
+  presetBtn.className = 'preset-btn';
+  presetBtn.dataset.preset = name;
+  presetBtn.textContent = name;
+  presetBtn.addEventListener('click', () => {
+  applyPreset(name);
+  });
+
+  document.querySelector('.presets').appendChild(presetBtn);
+  }
+  } catch (err) {
+  console.error('Error loading custom presets:', err);
+  }
+  });
+
+  // Window resize handler to update canvas sizes
+  window.addEventListener('resize', () => {
+  canvases.forEach(canvas => {
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.scale(dpr, dpr);
+  });
+
+  // Re-draw frequency response
+  updateFrequencyResponse();
+  });
+
+  // Help popup functionality
+  document.getElementById('helpBtn').addEventListener('click', () => {
+  document.getElementById('helpPopup').hidden = false;
+  });
+
+  document.getElementById('closeHelpBtn').addEventListener('click', () => {
+  document.getElementById('helpPopup').hidden = true;
+  });
+
+  // Also close popup when clicking outside of the content
+  document.getElementById('helpPopup').addEventListener('click', (e) => {
+  if (e.target === document.getElementById('helpPopup')) {
+  document.getElementById('helpPopup').hidden = true;
+  }
+  });
+  </script>
+
+  <div id="helpPopup" class="help-popup">
+  <div class="help-content">
+  <h2>Audio Analyzer & Equalizer Help</h2>
+  <button id="closeHelpBtn" class="close-btn">&times;</button>
+  <div class="help-section">
+  <h3>Overview</h3>
+  <p>This app lets you analyze audio and tweak equalizer settings for optimal sound. Use audio files, a microphone, or demo samples!</p>
+  </div>
+  <div class="help-section">
+  <h3>Controls</h3>
+  <ul>
+  <li>Use Microphone: Analyze real-time audio input.</li>
+  <li>Play Demo Audio: Play a sample track for visualization.</li>
+  <li>Adjust the Equalizer sliders to modify frequencies in real-time.</li>
+  </ul>
+  </div>
+  </div>
+  </div>
+
+
+  <script>
+  document.getElementById('helpBtn').addEventListener('click', () => {
+  document.getElementById('helpPopup').classList.add('open');
+  });
+  document.getElementById('closeHelpBtn').addEventListener('click', () => {
+  document.getElementById('helpPopup').classList.remove('open');
+  });
+</script>
+
+</body>
+</html>
